@@ -57,9 +57,11 @@ jobs:
 
       - name: Clone and checkout busybox-w32
         if: steps.check.outputs.skip == 'false'
+        env:
+          LATEST_TAG: ${{ steps.check.outputs.latest_tag }}
         run: |
           git clone https://github.com/rmyorston/busybox-w32.git "$SRC_DIR"
-          git -C "$SRC_DIR" checkout "${{ steps.check.outputs.latest_tag }}"
+          git -C "$SRC_DIR" checkout "$LATEST_TAG"
 
       - name: Build
         if: steps.check.outputs.skip == 'false'
@@ -134,8 +136,9 @@ jobs:
       - name: Create release archive
         if: steps.check.outputs.skip == 'false'
         id: archive
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
         run: |
-          VERSION="${{ steps.check.outputs.version }}"
           ZIP_NAME="busybox-${VERSION}_x64.zip"
           MAWK_EXE=$(ls "$GNU_BUILD_DIR"/mawk-*/build-mingw64/mawk.exe | head -1)
           zip -j "$ZIP_NAME" \
@@ -149,9 +152,11 @@ jobs:
         if: steps.check.outputs.skip == 'false'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.check.outputs.version }}
+          ZIP_NAME: ${{ steps.archive.outputs.zip_name }}
         run: |
-          gh release create "${{ steps.check.outputs.version }}" \
-            "${{ steps.archive.outputs.zip_name }}" \
-            --title "${{ steps.check.outputs.version }}" \
+          gh release create "$VERSION" \
+            "$ZIP_NAME" \
+            --title "$VERSION" \
             --notes "" \
             --repo "${{ github.repository }}"
